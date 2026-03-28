@@ -1,9 +1,0 @@
-skills_count=0
-workflows_count=0
-0
-hooks_count=0
-learnings_count=0
-work_count=0
-sessions_count=0
-research_count=0
-ratings_count=0
