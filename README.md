@@ -1,69 +1,210 @@
 # Dialectic Digest
 
-A Claude Code skill that takes today's top headlines, runs Karpathy's iterative argument/counter-argument loop on each one, and delivers a balanced briefing so you can read both sides and form your own conclusions.
+Dialectic Digest is a Vercel-ready Next.js MVP for reading current events through an evidence-disciplined dialectic lens.
 
-Inspired by [this exchange](https://x.com/chamath/status/1905693488668361013) between Chamath Palihapitiya and Andrej Karpathy.
+It currently ships with two entry points:
 
-## Install
+- a top-3 daily digest selected from Google News, expanded with Perplexity related coverage, and analyzed with DeepSeek
+- a pasted-URL flow that scrapes an article, looks for related coverage, and runs the same side-by-side brief
 
-Copy the skill file into your Claude Code project:
+## Stack
+
+- Next.js 16 App Router
+- TypeScript
+- Tailwind CSS v4
+- Route Handlers under `app/api`
+- Browser-local archive via `localStorage`
+- Google News RSS for top-story selection
+- Perplexity for related-coverage lookup and research expansion
+- DeepSeek for structured dialectic generation
+
+## Core routes
+
+- `/` homepage with today’s current digest edition and pasted-URL analysis
+- `/archive` public library for guides, worked examples, and on-device saved digests
+- `/briefs/[slug]` static public reference briefs with durable story pages
+- `/story/[id]` story detail view, reconstructed from server cache or browser-local archive
+- `/about` methodology page
+- `/standards` editorial standards / AI disclosure page
+- `/faq` reader FAQ
+- `/contact` corrections / reviewer contact page
+- `/guides/*` evergreen guide pages
+- `/examples/*` worked example pages
+- `/privacy` privacy / policy-light page
+- `/robots.txt` and `/sitemap.xml` for crawl discovery
+
+## API routes
+
+- `GET /api/headlines`
+  - returns the current top-story slate used by the homepage preview
+- `GET /api/digest`
+  - generates or returns the current top-3 digest edition
+- `POST /api/generate`
+  - generates a dialectic brief from a supplied source set
+- `POST /api/analyze-url`
+  - scrapes a pasted URL, looks up related coverage, and returns a dialectic brief
+- `GET /api/cron/refresh-digest`
+  - protected cron endpoint that prewarms the 4am / noon / 4pm Central editions
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` and fill in the live keys you want:
 
 ```bash
-mkdir -p .claude/commands
-curl -o .claude/commands/dialectic-digest.md \
-  https://raw.githubusercontent.com/Percival-Labs/dialectic-digest/main/dialectic-digest.md
+cp .env.example .env.local
 ```
 
-Or just download `dialectic-digest.md` and drop it in `.claude/commands/`.
+Recommended live setup:
 
-## Use
+- `PERPLEXITY_API_KEY`
+- `DEEPSEEK_API_KEY`
 
+Optional:
+
+- `PERPLEXITY_MODEL`
+  - defaults to `sonar-pro`
+- `DEEPSEEK_BASE_URL`
+  - defaults to `https://api.deepseek.com`
+- `DEEPSEEK_MODEL`
+  - defaults to `deepseek-chat`
+- `NEWS_API_KEY`
+  - optional fallback if Perplexity is unavailable
+- `CRON_SECRET`
+  - required in production for `/api/cron/refresh-digest`
+- `LLM_API_KEY`
+- `LLM_BASE_URL`
+- `LLM_MODEL`
+  - legacy compatibility path from the earlier MVP
+- `NEXT_PUBLIC_ADSENSE_CLIENT`
+  - defaults to `ca-pub-4863807509558157`
+- `NEXT_PUBLIC_ENABLE_ADS`
+  - defaults to on in production unless explicitly set to `false`
+- `NEXT_PUBLIC_GA_MEASUREMENT_ID`
+  - optional GA4 measurement ID such as `G-XXXXXXXXXX`
+- `NEXT_PUBLIC_ADSENSE_SLOT_HOME_TOP`
+- `NEXT_PUBLIC_ADSENSE_SLOT_HOME_MID`
+- `NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR`
+- `NEXT_PUBLIC_ADSENSE_SLOT_FOOTER`
+
+If the live sourcing or LLM layers are unavailable, the app can still fall back to clearly labeled demo or structured fallback content in development. Production is stricter and avoids publishing thin placeholder digests.
+
+## Local development
+
+```bash
+npm install
+npm run dev
 ```
-/dialectic-digest
-```
 
-Get today's top 5-7 headlines with full dialectic analysis.
+Open `http://localhost:3000`.
 
-```
-/dialectic-digest AI regulation
-```
+## Daily digest flow
 
-Focus on a specific topic.
+1. Homepage requests the current digest through `GET /api/digest`.
+2. In production, the server prefers Perplexity top-story clusters when that key is available, otherwise it falls back to Google News RSS plus related-coverage research.
+3. Only stories with at least 3 distinct sources / publishers are eligible for publication.
+4. If fewer than 2 stories clear that threshold, production returns no digest instead of shipping thin fallback output.
+5. Each selected story is sent to DeepSeek for one structured dialectic brief.
+6. JSON is validated with `zod`, retried once on bad JSON, and cached in memory for the current digest edition.
+7. The client saves the finished digest into browser-local storage keyed by digest edition, not just date.
 
-## What it does
+## Digest editions and refresh schedule
 
-For each headline, the skill runs two full rounds of argument and rebuttal:
+The homepage now serves three Chicago-time digest editions per day:
 
-1. **Thesis** — The strongest case for the mainstream position
-2. **Antithesis** — An equally rigorous counter-argument
-3. **Thesis Rebuttal** — Responds to the counter-argument, concedes where warranted
-4. **Antithesis Rebuttal** — Responds back, concedes where warranted
+- `4:00 AM CT` → morning edition
+- `12:00 PM CT` → midday edition
+- `4:00 PM CT` → evening edition
 
-Then a synthesis that identifies:
-- Where both sides actually agree
-- The core **factual** disagreement (what data would settle it?)
-- The core **values** disagreement (what priorities are in tension?)
-- What to **watch for** next
+The app computes an edition-aware cache key such as `2026-03-28:midday`, so each time block can serve a different digest on the same calendar date.
 
-The iteration is the key insight. A single pass gives you "here's side A, here's side B." Two rounds of rebuttal force each side to engage with the other's strongest points and concede where they're wrong. What survives is worth reading.
+`vercel.json` configures UTC cron schedules that cover both CST and CDT windows. The cron route itself only refreshes when the current Chicago hour is exactly `4`, `12`, or `16`, so the duplicate UTC schedules are intentional and safe.
 
-## Example Output
+## Pasted URL flow
 
-See [`example-output.md`](./example-output.md) for a full run on the Meta/YouTube social media addiction verdict (March 28, 2026).
+1. User pastes a URL into the homepage.
+2. `POST /api/analyze-url` fetches the page and extracts readable article text with Readability.
+3. The server asks Perplexity for related coverage on the same event when available.
+4. The scraped article plus related sources are sent to DeepSeek for the final both-sides brief.
 
-## Requirements
+## AdSense setup
 
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (any version with web search)
-- No API keys, dependencies, or setup beyond Claude Code itself
+The root layout now includes the AdSense client script for `ca-pub-4863807509558157` in production.
 
-## How it works
+The UI also includes reusable placement hooks for:
 
-It's one markdown file. The file contains structured instructions that Claude follows when you invoke the command. Claude uses its built-in web search to find today's headlines, then runs the dialectic loop using its own reasoning. No external services, no backend, no database.
+- homepage top placement
+- in-content placement between digest stories
+- desktop sidebar placement
+- footer placement on every page through the shared layout
+
+Live display units still need slot IDs. In local development, the app stays in placeholder mode instead of sending real ad requests.
+
+To avoid surfacing low-value placeholder output on the public site, production now returns "no digest available" when live sourcing is too thin instead of silently publishing synthetic demo stories.
+
+## Google Analytics setup
+
+The root layout also supports GA4 through Next.js's Google Analytics integration.
+
+1. Create or choose a GA4 web stream for `www.dialectic-daily.com`.
+2. Add `NEXT_PUBLIC_GA_MEASUREMENT_ID` in Vercel Project Settings.
+3. Redeploy.
+
+If the measurement ID is unset, the analytics tag is not rendered.
+
+## Vercel Analytics and Speed Insights
+
+The root layout also includes Vercel's first-party observability components:
+
+- `@vercel/analytics/next` for Web Analytics
+- `@vercel/speed-insights/next` for Speed Insights
+
+To see data in Vercel:
+
+1. Deploy the project on Vercel.
+2. Open the project dashboard.
+3. Enable Web Analytics for visitor and page metrics.
+4. Enable Speed Insights for Core Web Vitals and performance telemetry.
+
+These integrations do not require additional application environment variables.
+
+## Scheduled refreshes
+
+The project includes a protected cron route at `/api/cron/refresh-digest` and a `vercel.json` schedule that hits it multiple times per day.
+
+- The route requires `CRON_SECRET` in production.
+- The cron route decides whether the current time window should actually refresh the digest before forcing a rebuild.
+- The current Vercel production project has `CRON_SECRET` configured.
+
+See [HANDOFF.md](./HANDOFF.md) for the latest project status and open follow-up items.
+
+## Vercel deployment
+
+1. Push the repo to GitHub.
+2. Import it into Vercel as a Next.js project.
+3. Add the environment variables in Project Settings.
+4. Add `CRON_SECRET` in Vercel Project Settings.
+5. Deploy.
+
+If you want the scheduled digest refreshes to run, the project also needs the cron config in `vercel.json` to be deployed on a plan that supports the configured cron count.
+
+Useful docs:
+
+- Next.js Route Handlers: https://nextjs.org/docs/app/getting-started/route-handlers
+- Vercel environment variables: https://vercel.com/docs/environment-variables
+- Vercel cron jobs: https://vercel.com/docs/cron-jobs
+- AdSense code placement: https://support.google.com/adsense/answer/9274516
+- Perplexity docs: https://docs.perplexity.ai
+- DeepSeek docs: https://api-docs.deepseek.com
+
+## Notes
+
+- The `/archive` page is now a public library plus an on-device saved-digest surface.
+- The saved-digest archive is still local to the browser. It is not cross-device persistence.
+- The story detail page depends on either current server cache or local archive state.
+- Internal methodology, standards, FAQ, and contact pages exist so the public site has durable, crawlable explanatory content.
+- The archive now stores multiple editions on the same day if the digest refreshes at 4am, noon, and 4pm CT.
+- This MVP biases toward grounded analysis, speed, and cost control over backend complexity.
 
 ## License
 
-MIT. Do whatever you want with it.
-
----
-
-Built by [Percival Labs](https://percival-labs.ai). We build trust infrastructure for the agent economy.
+MIT
