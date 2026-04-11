@@ -1,0 +1,36 @@
+job_name: digest-canary
+repo_root: /Users/treyharnden/Projects/dialectic-digest
+success_signal:
+  type: api_response
+  description: The expected date-plus-edition digest exists and returns at least one story.
+  endpoint: /api/cron/digest-canary
+  healthy_statuses:
+    - passed
+    - recovered
+diagnostics:
+  scheduler:
+    type: vercel_cron
+    config_file: vercel.json
+    paths:
+      - /api/cron/refresh-digest
+      - /api/cron/digest-canary
+  application:
+    routes:
+      - /api/digest
+      - /api/headlines
+      - /api/cron/refresh-digest
+      - /api/cron/digest-canary
+  notifications:
+    env_var: DIGEST_CANARY_SLACK_WEBHOOK_URL
+failure_taxonomy:
+  - active_run
+  - interrupted_publish
+  - quality_or_validation_failure
+  - provider_failure
+  - unknown_failure
+recovery:
+  automatic_retry_allowed: true
+  reason: Digest generation is idempotent and can be safely retried for a missing edition.
+  retry_action:
+    method: POST
+    path: /api/cron/refresh-digest?force=1

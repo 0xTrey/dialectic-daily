@@ -14,6 +14,7 @@ const GOOGLE_NEWS_RSS_URL =
   "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en";
 const NEWS_API_URL =
   "https://newsapi.org/v2/top-headlines?country=us&language=en&pageSize=18";
+const MIN_LIVE_HEADLINE_COUNT = 3;
 
 type HeadlinesResult = {
   articles: NormalizedArticle[];
@@ -165,13 +166,13 @@ export async function getTopHeadlines(
 
     const liveArticles = dedupeNormalizedArticles(feed).slice(0, 18);
 
-    if (liveArticles.length < 6) {
+    if (liveArticles.length < MIN_LIVE_HEADLINE_COUNT) {
       return {
         articles: normalizeMockArticles(),
         mode: "demo",
         provider: "demo",
         note:
-          "The live feed came back too thin to build a credible digest, so demo stories were used instead.",
+          "The live feed returned fewer than three distinct stories, so demo stories were used instead.",
       };
     }
 

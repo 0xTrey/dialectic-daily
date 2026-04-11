@@ -1,10 +1,12 @@
+import { unstable_cache } from "next/cache";
+
 import {
   buildDigestCacheKey,
   getCurrentDigestEdition,
   getEditionLabel,
   type DigestEditionKey,
 } from "@/lib/digest-edition";
-import { getCachedDigest, setCachedDigest } from "@/lib/cache";
+import { getDigestCacheTag } from "@/lib/cache";
 import { clusterHeadlines } from "@/lib/cluster";
 import { generateDialecticBrief } from "@/lib/llm";
 import { getMockStoryClusters } from "@/lib/mock";
@@ -17,16 +19,20 @@ import type { DigestEnvelope, NormalizedArticle, StoryCluster } from "@/types";
 type DailyDigestOptions = {
   date?: string;
   editionKey?: DigestEditionKey;
-  forceRefresh?: boolean;
-  cachedOnly?: boolean;
   limit?: number;
 };
 
 const demoContentAllowed =
   process.env.NODE_ENV !== "production" ||
   process.env.ALLOW_DEMO_CONTENT === "true";
-const MIN_STORY_SOURCE_COUNT = 3;
-const MIN_PUBLISHABLE_STORIES = 2;
+const MIN_PREFERRED_SOURCE_COUNT = 2;
+
+class DigestUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DigestUnavailableError";
+  }
+}
 
 function sourceSeedIndex(cluster: StoryCluster, order: Map<string, number>) {
   return Math.min(
@@ -53,14 +59,78 @@ function uniquePublisherCount(cluster: StoryCluster) {
   ).size;
 }
 
-function isPublishableCluster(cluster: StoryCluster) {
+function hasPreferredCoverage(cluster: StoryCluster) {
   return (
-    cluster.articles.length >= MIN_STORY_SOURCE_COUNT &&
-    uniquePublisherCount(cluster) >= MIN_STORY_SOURCE_COUNT
+    cluster.articles.length >= MIN_PREFERRED_SOURCE_COUNT &&
+    uniquePublisherCount(cluster) >= MIN_PREFERRED_SOURCE_COUNT
   );
 }
 
-function buildThinCoverageResult(note: string, provider: string) {
+function coverageScore(cluster: StoryCluster) {
+  return uniquePublisherCount(cluster) * 10 + cluster.articles.length;
+}
+
+function selectClustersForPublication(clusters: StoryCluster[], limit: number) {
+  return clusters
+    .map((cluster, index) => ({ cluster, index }))
+    .sort((left, right) => {
+      const preferredDelta =
+        Number(hasPreferredCoverage(right.cluster)) -
+        Number(hasPreferredCoverage(left.cluster));
+
+      if (preferredDelta !== 0) {
+        return preferredDelta;
+      }
+
+      const scoreDelta =
+        coverageScore(right.cluster) - coverageScore(left.cluster);
+
+      if (scoreDelta !== 0) {
+        return scoreDelta;
+      }
+
+      return left.index - right.index;
+    })
+    .slice(0, limit)
+    .map(({ cluster }) => cluster);
+}
+
+function joinNotes(...notes: Array<string | null | undefined | false>) {
+  const merged = notes.filter(Boolean).join(" | ");
+  return merged || undefined;
+}
+
+function buildCoverageSelectionNote(
+  clusters: StoryCluster[],
+  requestedLimit: number,
+) {
+  if (clusters.length === 0) {
+    return null;
+  }
+
+  const thinCoverageCount = clusters.filter(
+    (cluster) => !hasPreferredCoverage(cluster),
+  ).length;
+  const notes: string[] = [];
+
+  if (clusters.length < requestedLimit) {
+    notes.push(
+      `Only ${clusters.length} distinct live stor${clusters.length === 1 ? "y was" : "ies were"} available for this edition.`,
+    );
+  }
+
+  if (thinCoverageCount > 0) {
+    notes.push(
+      thinCoverageCount === clusters.length
+        ? "Coverage was thinner than ideal, so the edition publishes the best available real reporting instead of going dark."
+        : `${thinCoverageCount} stor${thinCoverageCount === 1 ? "y had" : "ies had"} lighter corroboration than ideal and will be published with lower confidence.`,
+    );
+  }
+
+  return notes.join(" | ") || null;
+}
+
+function buildUnavailableCoverageResult(note: string, provider: string) {
   return {
     clusters: [] as StoryCluster[],
     mode: "live" as const,
@@ -92,12 +162,11 @@ async function researchStoryCluster(cluster: StoryCluster) {
       note: relatedCoverage.note ?? null,
     };
   } catch (error) {
+    void error;
     return {
       cluster,
       note:
-        error instanceof Error
-          ? `Perplexity research failed for "${cluster.title}": ${error.message}`
-          : `Perplexity research failed for "${cluster.title}".`,
+        `Follow-on research was unavailable for "${cluster.title}", so the digest relied on the seed reporting only.`,
     };
   }
 }
@@ -106,16 +175,19 @@ async function getStoryClusters(limit: number) {
   if (process.env.PERPLEXITY_API_KEY) {
     try {
       const perplexityResult = await getPerplexityTopStoryClusters(limit);
-      const publishableClusters = perplexityResult.clusters.filter(isPublishableCluster);
+      const selectedClusters = selectClustersForPublication(
+        perplexityResult.clusters,
+        limit,
+      );
 
-      if (publishableClusters.length >= MIN_PUBLISHABLE_STORIES) {
+      if (selectedClusters.length > 0) {
         return {
           ...perplexityResult,
-          clusters: publishableClusters.slice(0, limit),
-          note:
-            publishableClusters.length < limit
-              ? "Only stories with at least three distinct publishers are published on the live site."
-              : perplexityResult.note,
+          clusters: selectedClusters,
+          note: joinNotes(
+            perplexityResult.note,
+            buildCoverageSelectionNote(selectedClusters, limit),
+          ),
         };
       }
     } catch {
@@ -129,8 +201,8 @@ async function getStoryClusters(limit: number) {
 
   if (headlinesResult.mode === "demo") {
     if (!demoContentAllowed) {
-      return buildThinCoverageResult(
-        "Live sourcing did not produce enough trustworthy coverage to publish a digest.",
+      return buildUnavailableCoverageResult(
+        "Live headline providers did not return enough real coverage to build this edition yet.",
         headlinesResult.provider,
       );
     }
@@ -145,10 +217,10 @@ async function getStoryClusters(limit: number) {
 
   const seedClusters = selectGoogleSeedClusters(headlinesResult.articles, limit);
 
-  if (seedClusters.length < limit) {
+  if (seedClusters.length === 0) {
     if (!demoContentAllowed) {
-      return buildThinCoverageResult(
-        "The live feed did not return enough distinct stories to publish a digest with confidence.",
+      return buildUnavailableCoverageResult(
+        "The live feed did not return any distinct stories for this edition.",
         headlinesResult.provider,
       );
     }
@@ -166,66 +238,35 @@ async function getStoryClusters(limit: number) {
     seedClusters.map((cluster) => researchStoryCluster(cluster)),
   );
   const notes = researched.map((result) => result.note).filter(Boolean);
-  const publishableClusters = researched
-    .map((result) => result.cluster)
-    .filter(isPublishableCluster);
-
-  if (publishableClusters.length < MIN_PUBLISHABLE_STORIES && !demoContentAllowed) {
-    return buildThinCoverageResult(
-      "Not enough stories met the minimum publication bar of three distinct sources, so no live digest was published.",
-      process.env.PERPLEXITY_API_KEY
-        ? "google-news-rss + Perplexity research"
-        : "google-news-rss",
-    );
-  }
+  const selectedClusters = selectClustersForPublication(
+    researched.map((result) => result.cluster),
+    limit,
+  );
 
   return {
-    clusters:
-      publishableClusters.length > 0
-        ? publishableClusters.slice(0, limit)
-        : researched.map((result) => result.cluster),
+    clusters: selectedClusters,
     mode: "live" as const,
     provider: process.env.PERPLEXITY_API_KEY
       ? "google-news-rss + Perplexity research"
       : "google-news-rss",
-    note:
+    note: joinNotes(
       [
         "Selected from Google News, then expanded into a side-by-side brief using follow-on reporting.",
-        publishableClusters.length > 0 &&
-        publishableClusters.length < researched.length
-          ? "Stories without at least three distinct publishers were dropped from publication."
-          : null,
+        buildCoverageSelectionNote(selectedClusters, limit),
         ...notes,
-      ]
-        .filter(Boolean)
-        .join(" | ") || undefined,
+      ].join(" | "),
+    ),
   };
 }
 
-export async function getDailyDigest(
-  options?: DailyDigestOptions,
-): Promise<DigestEnvelope | null> {
-  const currentEdition = getCurrentDigestEdition();
-  const date = options?.date ?? currentEdition.date;
-  const editionKey = options?.editionKey ?? currentEdition.editionKey;
+async function buildDailyDigestEnvelope(input: {
+  date: string;
+  editionKey: DigestEditionKey;
+  limit: number;
+}): Promise<DigestEnvelope | null> {
+  const { date, editionKey, limit } = input;
   const editionLabel = getEditionLabel(editionKey);
   const cacheKey = buildDigestCacheKey(date, editionKey);
-  const forceRefresh = options?.forceRefresh ?? false;
-  const cachedOnly = options?.cachedOnly ?? false;
-  const limit = options?.limit ?? 3;
-  const cached = getCachedDigest(cacheKey);
-
-  if (cached && !forceRefresh) {
-    return {
-      ...cached,
-      mode: "cache",
-    };
-  }
-
-  if (cachedOnly) {
-    return null;
-  }
-
   const sourcedClusters = await getStoryClusters(limit);
   const selectedClusters = sourcedClusters.clusters;
 
@@ -260,10 +301,57 @@ export async function getDailyDigest(
         .filter(Boolean)
         .join(" | "),
   };
-
-  setCachedDigest(cacheKey, envelope);
-
   return envelope;
+}
+
+async function readPersistedDigest(
+  date: string,
+  editionKey: DigestEditionKey,
+  limit: number,
+) {
+  const cacheKey = buildDigestCacheKey(date, editionKey);
+
+  return unstable_cache(
+    async () => {
+      const envelope = await buildDailyDigestEnvelope({
+        date,
+        editionKey,
+        limit,
+      });
+
+      if (!envelope) {
+        throw new DigestUnavailableError(
+          `No digest could be published for ${cacheKey}.`,
+        );
+      }
+
+      return envelope;
+    },
+    ["daily-digest", cacheKey, `limit:${limit}`],
+    {
+      tags: [getDigestCacheTag(cacheKey)],
+      revalidate: false,
+    },
+  )();
+}
+
+export async function getDailyDigest(
+  options?: DailyDigestOptions,
+): Promise<DigestEnvelope | null> {
+  const currentEdition = getCurrentDigestEdition();
+  const date = options?.date ?? currentEdition.date;
+  const editionKey = options?.editionKey ?? currentEdition.editionKey;
+  const limit = options?.limit ?? 3;
+
+  try {
+    return await readPersistedDigest(date, editionKey, limit);
+  } catch (error) {
+    if (error instanceof DigestUnavailableError) {
+      return null;
+    }
+
+    throw error;
+  }
 }
 
 export async function getHeadlinePreviews(limit = 5) {

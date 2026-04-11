@@ -13,6 +13,7 @@ export type DigestEditionKey = (typeof DIGEST_EDITIONS)[number]["key"];
 type ZonedClock = {
   date: string;
   hour: number;
+  minute: number;
 };
 
 function zonedClock(now: Date = new Date()): ZonedClock {
@@ -22,6 +23,7 @@ function zonedClock(now: Date = new Date()): ZonedClock {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
+    minute: "2-digit",
     hour12: false,
   }).formatToParts(now);
 
@@ -34,6 +36,7 @@ function zonedClock(now: Date = new Date()): ZonedClock {
   return {
     date: `${lookup.year}-${lookup.month}-${lookup.day}`,
     hour: Number.parseInt(lookup.hour, 10),
+    minute: Number.parseInt(lookup.minute, 10),
   };
 }
 
@@ -102,6 +105,41 @@ export function getCurrentDigestEdition(now: Date = new Date()) {
     hour,
     shouldRefreshNow: DIGEST_EDITIONS.some((edition) => edition.hour === hour),
   };
+}
+
+export function getDigestCanaryTarget(now: Date = new Date()) {
+  const { date, hour, minute } = zonedClock(now);
+  const edition = DIGEST_EDITIONS.find((entry) => entry.hour === hour);
+
+  if (!edition) {
+    return {
+      shouldRunNow: false,
+      date,
+      hour,
+      minute,
+      reason: `Current ${hour}:${String(minute).padStart(2, "0")} CT is outside the digest canary windows.`,
+    } as const;
+  }
+
+  if (minute < 20 || minute >= 30) {
+    return {
+      shouldRunNow: false,
+      date,
+      hour,
+      minute,
+      reason: `Current ${hour}:${String(minute).padStart(2, "0")} CT is outside the 20-29 minute digest canary window.`,
+    } as const;
+  }
+
+  return {
+    shouldRunNow: true,
+    date,
+    hour,
+    minute,
+    editionKey: edition.key,
+    editionLabel: edition.label,
+    cacheKey: buildDigestCacheKey(date, edition.key),
+  } as const;
 }
 
 export function getDigestCacheKey(digest: DailyDigest) {

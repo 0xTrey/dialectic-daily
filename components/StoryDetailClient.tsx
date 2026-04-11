@@ -53,9 +53,10 @@ export function StoryDetailClient({
             This story isn’t stored on this device.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-8 text-foreground/72">
-            Story detail pages are reconstructed from the browser-local archive.
-            Generate or reopen the matching digest on this device, then return
-            to this URL.
+            Current editions can be served from the server cache, but older
+            story pages still fall back to the browser-local archive. Generate
+            or reopen the matching digest on this device, then return to this
+            URL.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link

@@ -49,7 +49,12 @@ export type DailyDigest = {
 };
 
 export type HeadlineMode = "live" | "demo";
-export type DigestMode = "cache" | "live" | "demo" | "fallback";
+export type DigestMode =
+  | "cache"
+  | "live"
+  | "demo"
+  | "fallback"
+  | "unavailable";
 
 export type HeadlineClusterPreview = {
   id: string;
@@ -73,9 +78,18 @@ export type DigestEnvelope = {
   note?: string;
 };
 
+export type DigestUnavailableResponse = {
+  digest: null;
+  mode: "unavailable";
+  generatedAt: string;
+  note: string;
+};
+
+export type DigestApiResponse = DigestEnvelope | DigestUnavailableResponse;
+
 export type StoryEnvelope = {
   story: StoryDialectic;
-  mode: Exclude<DigestMode, "cache">;
+  mode: Exclude<DigestMode, "cache" | "unavailable">;
   generatedAt: string;
   note?: string;
 };

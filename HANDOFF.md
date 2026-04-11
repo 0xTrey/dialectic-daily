@@ -5,7 +5,7 @@ Last updated: 2026-04-11
 ## Current state
 
 - Production site: `https://dialectic-daily.com`
-- Latest production deploy from this session: `https://dialectic-digest-ez7td5dza-trey-harndens-projects.vercel.app`
+- Latest production deploy from this session: `https://dialectic-digest-8u0qjomy4-trey-harndens-projects.vercel.app`
 - Vercel project: `trey-harndens-projects/dialectic-digest`
 - Local project path: `/Users/treyharnden/Projects/dialectic-digest`
 
@@ -22,8 +22,11 @@ Last updated: 2026-04-11
   - new static `/briefs/[slug]` routes with durable public reference briefs
   - stronger methodology and transparency content on the homepage and `/about`
   - `robots.txt` and `sitemap.xml`
-- Changed production behavior so thin or failed live sourcing returns no digest instead of synthetic demo news content.
-- Raised the publication bar so production stories need at least three distinct publishers and at least two such stories before a digest is published.
+- Reworked daily digest persistence so published editions are stored in the Next.js / Vercel data cache by date-plus-edition key instead of in-memory process state.
+- Changed digest generation so failed attempts are retried on the next request instead of caching an empty result for the whole edition window.
+- Relaxed the publication rules so the site publishes the best available real live slate each edition instead of withholding the whole digest on thinner news cycles.
+- Added a protected force-regenerate path on `/api/cron/refresh-digest?force=1` for manual operator recovery.
+- Added a scheduled digest canary route at `/api/cron/digest-canary` with optional Discord/OpenClaw notifications and Slack fallback.
 - Verified the code with:
   - `npm run lint`
   - `npm run build`
@@ -39,6 +42,8 @@ Last updated: 2026-04-11
 - Production:
   - `CRON_SECRET`
   - `DEEPSEEK_API_KEY`
+  - `DIGEST_CANARY_DISCORD_BOT_TOKEN`
+  - `DIGEST_CANARY_DISCORD_CHANNEL_ID`
   - `NEXT_PUBLIC_ADSENSE_CLIENT`
   - `NEXT_PUBLIC_ENABLE_ADS`
   - `PERPLEXITY_API_KEY`
@@ -51,8 +56,12 @@ Last updated: 2026-04-11
 ## Scheduled jobs
 
 - `vercel.json` defines multiple cron invocations for `/api/cron/refresh-digest`.
+- `vercel.json` also defines post-edition cron invocations for `/api/cron/digest-canary`.
 - The route exists at `app/api/cron/refresh-digest/route.ts`.
 - The route checks `CRON_SECRET` and only refreshes when the current digest edition window says a refresh is needed.
+- The canary route exists at `app/api/cron/digest-canary/route.ts`.
+- The canary now notifies the existing OpenClaw/Discord channel `axel-oc-main` through `DIGEST_CANARY_DISCORD_BOT_TOKEN` and `DIGEST_CANARY_DISCORD_CHANNEL_ID` in Vercel.
+- Slack remains available as a fallback path through `DIGEST_CANARY_SLACK_WEBHOOK_URL`.
 
 ## Open follow-up items
 
@@ -60,8 +69,9 @@ Last updated: 2026-04-11
 - Create a GA4 web stream for `www.dialectic-daily.com`.
 - Add `NEXT_PUBLIC_GA_MEASUREMENT_ID` in Vercel when the GA4 measurement ID is available.
 - Redeploy after adding the GA4 measurement ID.
+- Deploy the new durable-digest / relaxed-publication changes to production.
+- After deploy, verify that `/api/digest` returns a published edition across a cold start or new deployment.
 - Request a fresh AdSense review after the updated public-content footprint is live.
-- Optional: verify that the cron schedule timing matches the intended Central Time refresh windows.
 
 ## Suggested next command/checks when resuming
 

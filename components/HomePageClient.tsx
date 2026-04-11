@@ -9,7 +9,11 @@ import { StoryCard } from "@/components/StoryCard";
 import { StoryPreviewGrid } from "@/components/StoryPreviewGrid";
 import { getDigestCacheKey } from "@/lib/digest-edition";
 import { getStoredDigest, saveStoredDigest } from "@/lib/local-cache";
-import type { AnalyzeUrlResponse, DailyDigest, DigestEnvelope } from "@/types";
+import type {
+  AnalyzeUrlResponse,
+  DailyDigest,
+  DigestApiResponse,
+} from "@/types";
 
 type HomePageClientProps = {
   currentCacheKey: string;
@@ -71,12 +75,12 @@ export function HomePageClient({
         throw new Error("Today’s digest failed to load.");
       }
 
-      const payload = (await response.json()) as DigestEnvelope & {
-        digest: DailyDigest | null;
-      };
+      const payload = (await response.json()) as DigestApiResponse;
 
       if (!payload.digest) {
-        throw new Error("No digest is available yet for today.");
+        throw new Error(
+          payload.note ?? "No digest is available yet for today.",
+        );
       }
 
       setDigest(payload.digest);
@@ -204,9 +208,9 @@ export function HomePageClient({
             </h2>
           </div>
           <p className="max-w-md text-sm leading-6 text-foreground/62">
-            The top three are selected from the Google News front page, then
-            researched across follow-on coverage before the dialectic brief is
-            written.
+            The front page publishes the best available live slate, then
+            expands each story with follow-on coverage before the dialectic
+            brief is written.
           </p>
         </div>
 

@@ -1,7 +1,6 @@
 import { StoryDetailClient } from "@/components/StoryDetailClient";
-import { getCachedDigest } from "@/lib/cache";
+import { getCurrentDigestEdition, parseDigestCacheKey } from "@/lib/digest-edition";
 import { getDailyDigest } from "@/lib/digest";
-import { parseDigestCacheKey } from "@/lib/digest-edition";
 
 type StoryPageProps = {
   params: Promise<{ id: string }>;
@@ -20,15 +19,15 @@ export default async function StoryPage({
   const dateValue = Array.isArray(resolvedSearchParams.date)
     ? resolvedSearchParams.date[0]
     : resolvedSearchParams.date ?? null;
-  const cached = entryValue
-    ? getCachedDigest(entryValue)
-    : dateValue
-    ? getCachedDigest(dateValue)
-      : null;
+  const currentEdition = getCurrentDigestEdition();
   const parsedEntry = entryValue ? parseDigestCacheKey(entryValue) : null;
-  const envelope =
-    cached ??
-    (parsedEntry
+  const shouldLoadCurrentEdition =
+    (parsedEntry &&
+      parsedEntry.date === currentEdition.date &&
+      parsedEntry.editionKey === currentEdition.editionKey) ||
+    (!parsedEntry && dateValue === currentEdition.date);
+  const envelope = shouldLoadCurrentEdition
+    ? parsedEntry
       ? await getDailyDigest({
           date: parsedEntry.date,
           editionKey: parsedEntry.editionKey,
@@ -37,7 +36,8 @@ export default async function StoryPage({
         ? await getDailyDigest({
             date: dateValue,
           })
-        : null);
+        : null
+    : null;
   const initialStory =
     envelope?.digest.stories.find((story) => story.id === id) ?? null;
 

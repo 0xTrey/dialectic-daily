@@ -45,6 +45,8 @@ It currently ships with two entry points:
   - scrapes a pasted URL, looks up related coverage, and returns a dialectic brief
 - `GET /api/cron/refresh-digest`
   - protected cron endpoint that prewarms the 4am / noon / 4pm Central editions
+- `GET /api/cron/digest-canary`
+  - protected post-edition canary that checks publication health and can notify Discord/OpenClaw
 
 ## Environment variables
 
@@ -71,6 +73,12 @@ Optional:
   - optional fallback if Perplexity is unavailable
 - `CRON_SECRET`
   - required in production for `/api/cron/refresh-digest`
+- `DIGEST_CANARY_DISCORD_BOT_TOKEN`
+  - optional Discord bot token already used by your OpenClaw channel setup
+- `DIGEST_CANARY_DISCORD_CHANNEL_ID`
+  - optional Discord channel ID for the canary target such as `axel-oc-main`
+- `DIGEST_CANARY_SLACK_WEBHOOK_URL`
+  - optional legacy Slack fallback if Discord/OpenClaw alerting is not configured
 - `LLM_API_KEY`
 - `LLM_BASE_URL`
 - `LLM_MODEL`
@@ -100,12 +108,13 @@ Open `http://localhost:3000`.
 ## Daily digest flow
 
 1. Homepage requests the current digest through `GET /api/digest`.
-2. In production, the server prefers Perplexity top-story clusters when that key is available, otherwise it falls back to Google News RSS plus related-coverage research.
-3. Only stories with at least 3 distinct sources / publishers are eligible for publication.
-4. If fewer than 2 stories clear that threshold, production returns no digest instead of shipping thin fallback output.
+2. Each edition is keyed by Chicago date plus edition label, such as `2026-04-11:morning`.
+3. In production, the server prefers Perplexity top-story clusters when that key is available, otherwise it falls back to Google News RSS plus related-coverage research.
+4. Story selection still favors multi-publisher corroboration, but the site now publishes the best real live slate available instead of withholding the whole edition on thinner news cycles.
 5. Each selected story is sent to DeepSeek for one structured dialectic brief.
-6. JSON is validated with `zod`, retried once on bad JSON, and cached in memory for the current digest edition.
-7. The client saves the finished digest into browser-local storage keyed by digest edition, not just date.
+6. Successful editions are persisted in the Next.js / Vercel data cache under the edition key, so deploys and cold starts do not wipe the current digest.
+7. Failed publication attempts are not cached, which lets the next request retry automatically instead of pinning a `null` result all day.
+8. The client also saves the finished digest into browser-local storage keyed by digest edition for personal archive/history use.
 
 ## Digest editions and refresh schedule
 
@@ -139,7 +148,7 @@ The UI also includes reusable placement hooks for:
 
 Live display units still need slot IDs. In local development, the app stays in placeholder mode instead of sending real ad requests.
 
-To avoid surfacing low-value placeholder output on the public site, production now returns "no digest available" when live sourcing is too thin instead of silently publishing synthetic demo stories.
+Production still avoids synthetic demo news on the public site. The difference now is that it will publish thinner-but-real live editions when necessary, and only return unavailable when live providers cannot produce a real edition at all.
 
 ## Google Analytics setup
 
@@ -174,6 +183,29 @@ The project includes a protected cron route at `/api/cron/refresh-digest` and a 
 - The route requires `CRON_SECRET` in production.
 - The cron route decides whether the current time window should actually refresh the digest before forcing a rebuild.
 - The current Vercel production project has `CRON_SECRET` configured.
+
+For manual operator recovery, you can force-regenerate an edition:
+
+```bash
+curl -X POST \
+  -H "authorization: Bearer $CRON_SECRET" \
+  "https://dialectic-daily.com/api/cron/refresh-digest?force=1"
+```
+
+You can also target a specific edition:
+
+```bash
+curl -X POST \
+  -H "authorization: Bearer $CRON_SECRET" \
+  "https://dialectic-daily.com/api/cron/refresh-digest?force=1&date=2026-04-11&editionKey=midday"
+```
+
+The project also includes a protected canary route at `/api/cron/digest-canary` and matching `vercel.json` schedules that run about 20 minutes after each digest window.
+
+- The canary checks whether the expected edition exists.
+- If the edition is missing, it safely retries generation because digest generation is idempotent.
+- If the edition is still unavailable, or if the sourcing stack degrades, the canary can post to Discord/OpenClaw when `DIGEST_CANARY_DISCORD_BOT_TOKEN` and `DIGEST_CANARY_DISCORD_CHANNEL_ID` are configured.
+- Slack remains as an optional fallback when `DIGEST_CANARY_SLACK_WEBHOOK_URL` is configured instead.
 
 See [HANDOFF.md](./HANDOFF.md) for the latest project status and open follow-up items.
 

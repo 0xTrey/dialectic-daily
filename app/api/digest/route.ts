@@ -1,25 +1,24 @@
 import { NextResponse } from "next/server";
 
 import { getDailyDigest } from "@/lib/digest";
+import type { DigestApiResponse } from "@/types";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const refresh = searchParams.get("refresh") === "1";
-  const cachedOnly = searchParams.get("cachedOnly") === "1";
+  void request;
 
   try {
-    const envelope = await getDailyDigest({
-      forceRefresh: refresh,
-      cachedOnly,
-    });
+    const envelope = await getDailyDigest();
 
     if (!envelope) {
-      return NextResponse.json({
+      const payload: DigestApiResponse = {
         digest: null,
-        mode: "cache",
+        mode: "unavailable",
         generatedAt: new Date().toISOString(),
-        note: "No digest has been generated on the server for today yet.",
-      });
+        note:
+          "Live sources were unavailable for this edition, so no briefing could be produced yet. The server will retry automatically on the next request.",
+      };
+
+      return NextResponse.json(payload);
     }
 
     return NextResponse.json(envelope);
