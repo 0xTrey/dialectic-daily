@@ -7,7 +7,7 @@ import { libraryItems } from "@/lib/site";
 export const metadata = {
   title: "Library",
   description:
-    "Public guides, worked examples, and on-device saved digests for Dialectic Digest.",
+    "Public guides, worked examples, and on-device saved digests for Dialectic Daily.",
 };
 
 const groupedItems = {

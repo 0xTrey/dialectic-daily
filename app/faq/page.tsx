@@ -1,6 +1,6 @@
 export const metadata = {
   title: "FAQ",
-  description: "Common questions about Dialectic Digest, its process, and its limitations.",
+  description: "Common questions about Dialectic Daily, its process, and its limitations.",
 };
 
 const faqs = [

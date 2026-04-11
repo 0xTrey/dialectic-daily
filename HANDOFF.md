@@ -1,4 +1,4 @@
-# Dialectic Digest Handoff
+# Dialectic Daily Handoff
 
 Last updated: 2026-04-11
 

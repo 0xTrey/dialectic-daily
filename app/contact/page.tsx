@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Contact",
   description:
-    "How to contact Dialectic Digest for corrections, questions, and editorial feedback.",
+    "How to contact Dialectic Daily for corrections, questions, and editorial feedback.",
 };
 
 export default function ContactPage() {
@@ -37,7 +37,7 @@ export default function ContactPage() {
           <p className="mt-4">
             Publisher: Trey Harnden
             <br />
-            Site: Dialectic Digest / dialectic-daily.com
+            Site: Dialectic Daily / dialectic-daily.com
           </p>
         </div>
       </section>

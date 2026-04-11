@@ -1,12 +1,12 @@
-# Dialectic Digest
+# Dialectic Daily
 
 Generate a balanced briefing on today's top headlines using Karpathy's iterative argument/counter-argument method.
 
 ## Usage
 
-Drop this file into your Claude Code project at `.claude/commands/dialectic-digest.md`, then run it with `/dialectic-digest`.
+Drop this file into your Claude Code project at `.claude/commands/dialectic-daily.md`, then run it with `/dialectic-daily`.
 
-You can optionally provide a topic focus: `/dialectic-digest AI regulation`
+You can optionally provide a topic focus: `/dialectic-daily AI regulation`
 
 ## Instructions
 
@@ -49,7 +49,7 @@ After both rounds, identify:
 Output the digest in this format:
 
 ```
-# Dialectic Digest — [Today's Date]
+# Dialectic Daily — [Today's Date]
 
 ---
 

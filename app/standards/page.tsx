@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Editorial Standards",
   description:
-    "Sourcing, AI disclosure, corrections, and publication standards for Dialectic Digest.",
+    "Sourcing, AI disclosure, corrections, and publication standards for Dialectic Daily.",
 };
 
 const standards = [
@@ -31,7 +31,7 @@ export default function StandardsPage() {
       <section className="rounded-[36px] border border-black/10 bg-white/65 p-6 md:p-10">
         <div className="eyebrow">Standards</div>
         <h1 className="mt-4 font-serif text-5xl leading-[0.95] text-foreground md:text-6xl">
-          How Dialectic Digest decides what is worth publishing.
+          How Dialectic Daily decides what is worth publishing.
         </h1>
         <p className="mt-6 max-w-3xl text-lg leading-8 text-foreground/72">
           Google’s own guidance on helpful content emphasizes originality,

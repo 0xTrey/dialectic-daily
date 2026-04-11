@@ -124,8 +124,7 @@ export async function scrapeArticle(url: string): Promise<ScrapedArticle> {
   const parsedUrl = new URL(url);
   const response = await fetch(url, {
     headers: {
-      "user-agent":
-        "DialecticDigest/0.2 (+https://dialectic-digest.vercel.app)",
+      "user-agent": "DialecticDaily/0.2 (+https://dialectic-daily.com)",
       accept:
         "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     },

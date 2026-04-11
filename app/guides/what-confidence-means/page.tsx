@@ -1,7 +1,7 @@
 export const metadata = {
   title: "What Confidence Means",
   description:
-    "How Dialectic Digest uses confidence labels and what they signal about the underlying evidence stack.",
+    "How Dialectic Daily uses confidence labels and what they signal about the underlying evidence stack.",
 };
 
 const levels = [

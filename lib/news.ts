@@ -42,7 +42,7 @@ async function fetchGoogleNewsFeed(): Promise<NormalizedArticle[]> {
   const response = await fetch(GOOGLE_NEWS_RSS_URL, {
     headers: {
       "user-agent":
-        "DialecticDigest/0.1 (+https://github.com/Percival-Labs/dialectic-digest)",
+        "DialecticDaily/0.1 (+https://github.com/0xTrey/dialectic-daily)",
     },
     next: { revalidate: 900 },
   });

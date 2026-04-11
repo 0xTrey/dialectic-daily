@@ -8,7 +8,7 @@ export function Header() {
       <div className="page-shell flex items-center justify-between gap-4 py-4">
         <div>
           <Link href="/" className="font-serif text-2xl tracking-tight">
-            Dialectic Digest
+            Dialectic Daily
           </Link>
           <p className="text-sm text-foreground/60">
             Read the argument and the counterargument.

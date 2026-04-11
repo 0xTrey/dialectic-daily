@@ -34,18 +34,18 @@ const footerSlot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_FOOTER;
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Dialectic Digest",
-    template: "%s | Dialectic Digest",
+    default: "Dialectic Daily",
+    template: "%s | Dialectic Daily",
   },
   description:
     "Read the argument, the counterargument, and the balanced synthesis for the day’s most contested headlines.",
-  applicationName: "Dialectic Digest",
+  applicationName: "Dialectic Daily",
   alternates: {
     canonical: "/",
   },
   authors: [{ name: "Trey Harnden" }],
   creator: "Trey Harnden",
-  publisher: "Dialectic Digest",
+  publisher: "Dialectic Daily",
   keywords: [
     "news digest",
     "balanced news",
@@ -54,14 +54,14 @@ export const metadata: Metadata = {
     "current events",
   ],
   openGraph: {
-    title: "Dialectic Digest",
+    title: "Dialectic Daily",
     description:
       "A current-events reading tool that makes competing interpretations legible without collapsing into false balance.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dialectic Digest",
+    title: "Dialectic Daily",
     description:
       "Read the argument, the counterargument, and the balanced synthesis for today’s biggest stories.",
   },
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "Dialectic Digest",
+  name: "Dialectic Daily",
   url: siteUrl,
   email: "trey@elevationengine.co",
   founder: {
@@ -107,7 +107,7 @@ export default function RootLayout({
               <div className="flex flex-col gap-4 text-sm text-foreground/70 md:flex-row md:items-end md:justify-between">
                 <div className="max-w-xl">
                   <p className="font-serif text-xl text-foreground">
-                    Dialectic Digest
+                    Dialectic Daily
                   </p>
                   <p>
                     Built as a lean current-events MVP for readers who want the

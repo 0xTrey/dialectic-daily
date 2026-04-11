@@ -1,8 +1,11 @@
 import { getDigestCacheKey } from "@/lib/digest-edition";
 import type { DailyDigest } from "@/types";
 
-const STORAGE_KEY = "dialectic-digest:archive:v2";
-const LEGACY_STORAGE_KEY = "dialectic-digest:archive:v1";
+const STORAGE_KEY = "dialectic-daily:archive:v1";
+const LEGACY_STORAGE_KEYS = [
+  "dialectic-digest:archive:v2",
+  "dialectic-digest:archive:v1",
+];
 
 export type StoredDigest = {
   cacheKey: string;
@@ -20,7 +23,9 @@ function readStore(): Record<string, StoredDigest> {
 
   const raw =
     window.localStorage.getItem(STORAGE_KEY) ??
-    window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    LEGACY_STORAGE_KEYS.map((key) => window.localStorage.getItem(key)).find(
+      Boolean,
+    );
   if (!raw) return {};
 
   try {
@@ -76,4 +81,5 @@ export function listStoredDigests() {
 export function clearStoredDigests() {
   if (!hasWindow()) return;
   window.localStorage.removeItem(STORAGE_KEY);
+  LEGACY_STORAGE_KEYS.forEach((key) => window.localStorage.removeItem(key));
 }

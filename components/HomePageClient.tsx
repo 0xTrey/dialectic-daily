@@ -163,7 +163,7 @@ export function HomePageClient({
               Today&apos;s top stories, side by side.
             </h1>
             <p className="max-w-2xl text-lg leading-8 text-foreground/72">
-              Dialectic Digest takes a small number of consequential stories and
+              Dialectic Daily takes a small number of consequential stories and
               lays out the strongest case for the dominant read, the strongest
               counter-read, and a synthesis of what currently looks well
               supported.
@@ -359,7 +359,7 @@ export function HomePageClient({
             Readers should not have to guess who made the page or how.
           </h2>
           <p className="max-w-3xl text-sm leading-7 text-foreground/72">
-            Dialectic Digest uses AI assistance, but the useful part of the site
+            Dialectic Daily uses AI assistance, but the useful part of the site
             should be the structure, the sourcing discipline, and the explicit
             limits around weak evidence. A monetized page that adds no original
             value is not the goal.

@@ -1,7 +1,7 @@
 export const metadata = {
   title: "How To Read A Brief",
   description:
-    "A reader’s guide to the factual recap, competing cases, stress tests, and synthesis used by Dialectic Digest.",
+    "A reader’s guide to the factual recap, competing cases, stress tests, and synthesis used by Dialectic Daily.",
 };
 
 const sections = [

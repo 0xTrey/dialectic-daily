@@ -1,6 +1,6 @@
 export const metadata = {
   title: "Privacy",
-  description: "Privacy notes for Dialectic Digest and its browser-local archive.",
+  description: "Privacy notes for Dialectic Daily and its browser-local archive.",
 };
 
 export default function PrivacyPage() {
@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <div className="space-y-4 text-sm leading-7 text-foreground/74">
             <p>
-              Dialectic Digest does not require an account and does not maintain
+              Dialectic Daily does not require an account and does not maintain
               per-user server-side history in this MVP.
             </p>
             <p>

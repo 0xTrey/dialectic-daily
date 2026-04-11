@@ -1,7 +1,7 @@
 export const metadata = {
   title: "How Sources Are Chosen",
   description:
-    "How Dialectic Digest selects seed coverage, expands the source set, and decides when a story is too thin to trust.",
+    "How Dialectic Daily selects seed coverage, expands the source set, and decides when a story is too thin to trust.",
 };
 
 export default function SourcesGuidePage() {
@@ -15,7 +15,7 @@ export default function SourcesGuidePage() {
         <div className="mt-6 max-w-3xl space-y-4 text-base leading-8 text-foreground/72">
           <p>
             The first story seen in a news feed should not automatically become
-            the story frame. Dialectic Digest starts from a seed cluster of
+            the story frame. Dialectic Daily starts from a seed cluster of
             coverage, then looks for follow-on reporting that either confirms or
             complicates the initial read.
           </p>

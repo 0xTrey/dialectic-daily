@@ -1,6 +1,6 @@
-# Dialectic Digest
+# Dialectic Daily
 
-Dialectic Digest is a Vercel-ready Next.js MVP for reading current events through an evidence-disciplined dialectic lens.
+Dialectic Daily is a Vercel-ready Next.js MVP for reading current events through an evidence-disciplined dialectic lens.
 
 It currently ships with two entry points:
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Methodology",
   description:
-    "How Dialectic Digest selects stories, structures competing arguments, and discloses the role of AI in the process.",
+    "How Dialectic Daily selects stories, structures competing arguments, and discloses the role of AI in the process.",
 };
 
 const principles = [
@@ -38,7 +38,7 @@ export default function AboutPage() {
             Built for readers who want the argument, the counterargument, and the uncertainty.
           </h1>
           <p className="max-w-3xl text-lg leading-8 text-foreground/72">
-            Dialectic Digest is a current-events reading product. It is not a
+            Dialectic Daily is a current-events reading product. It is not a
             wire service, not a breaking-news alert feed, and not a general
             AI summarizer. The core job is narrower: take a contested public
             story, make the strongest case for the dominant interpretation,
