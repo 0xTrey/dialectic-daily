@@ -1,20 +1,16 @@
 import { NextResponse } from "next/server";
 
-import { getHeadlinePreviews } from "@/lib/digest";
+const payload = {
+  ok: false,
+  offline: true,
+  message:
+    "Dialectic Daily is offline. Automated digest generation and research endpoints are disabled.",
+};
 
 export async function GET() {
-  try {
-    const previews = await getHeadlinePreviews();
-    return NextResponse.json(previews);
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Unable to fetch headline previews.",
-      },
-      { status: 500 },
-    );
-  }
+  return NextResponse.json(payload, { status: 410 });
+}
+
+export async function POST() {
+  return NextResponse.json(payload, { status: 410 });
 }

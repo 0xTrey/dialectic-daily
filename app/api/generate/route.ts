@@ -1,30 +1,16 @@
 import { NextResponse } from "next/server";
 
-import { buildStoryCluster } from "@/lib/articles";
-import { generateDialecticBrief } from "@/lib/llm";
-import { GenerateStoryInputSchema } from "@/lib/schema";
+const payload = {
+  ok: false,
+  offline: true,
+  message:
+    "Dialectic Daily is offline. Automated digest generation and research endpoints are disabled.",
+};
 
-export async function POST(request: Request) {
-  try {
-    const input = GenerateStoryInputSchema.parse(await request.json());
-    const result = await generateDialecticBrief(
-      buildStoryCluster({
-        title: input.title,
-        topic: input.topic,
-        sources: input.sources,
-      }),
-    );
+export async function GET() {
+  return NextResponse.json(payload, { status: 410 });
+}
 
-    return NextResponse.json(result);
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Unable to generate a story brief.",
-      },
-      { status: 400 },
-    );
-  }
+export async function POST() {
+  return NextResponse.json(payload, { status: 410 });
 }

@@ -1,42 +1,16 @@
 import { NextResponse } from "next/server";
 
-import { getCurrentDigestEdition } from "@/lib/digest-edition";
-import { getDailyDigest } from "@/lib/digest";
+const payload = {
+  ok: false,
+  offline: true,
+  message:
+    "Dialectic Daily is offline. Automated digest generation and research endpoints are disabled.",
+};
 
-export const dynamic = "force-dynamic";
+export async function GET() {
+  return NextResponse.json(payload, { status: 410 });
+}
 
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  const authorization = request.headers.get("authorization");
-
-  if (!secret || authorization !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const edition = getCurrentDigestEdition();
-
-  if (!edition.shouldRefreshNow) {
-    return NextResponse.json({
-      ok: true,
-      skipped: true,
-      reason: `Current ${edition.hour}:00 CT window does not require a refresh.`,
-      cacheKey: edition.cacheKey,
-    });
-  }
-
-  const envelope = await getDailyDigest({
-    date: edition.date,
-    editionKey: edition.editionKey,
-    forceRefresh: true,
-  });
-
-  return NextResponse.json({
-    ok: true,
-    refreshed: true,
-    cacheKey: edition.cacheKey,
-    date: edition.date,
-    editionKey: edition.editionKey,
-    storyCount: envelope?.digest.stories.length ?? 0,
-    generatedAt: envelope?.generatedAt ?? null,
-  });
+export async function POST() {
+  return NextResponse.json(payload, { status: 410 });
 }
