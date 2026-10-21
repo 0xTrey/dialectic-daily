@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f5efe3;
+  --foreground: #13212c;
+  --muted: #5b6773;
+  --surface: rgba(255, 251, 245, 0.84);
+  --surface-strong: rgba(255, 252, 247, 0.94);
+  --line: rgba(19, 33, 44, 0.1);
+  --accent: #b35a35;
+  --accent-strong: #8c4321;
+  --accent-cool: #234d51;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --font-sans: var(--font-manrope);
+  --font-serif: var(--font-newsreader);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-manrope), sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, white);
+}
+
+.page-shell {
+  width: min(1180px, calc(100vw - 1.5rem));
+  margin-inline: auto;
+}
+
+.card-panel {
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 250, 244, 0.72)),
+    var(--surface);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 20px 60px rgba(26, 40, 43, 0.06);
+  backdrop-filter: blur(18px);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-cool);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 0.75rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent-cool) 40%, transparent);
+}
+
+.ad-shell {
+  border: 1px dashed rgba(19, 33, 44, 0.22);
+  background: linear-gradient(135deg, rgba(35, 77, 81, 0.05), rgba(179, 90, 53, 0.08));
+}
+
+details > summary {
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
