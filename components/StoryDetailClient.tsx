@@ -41,6 +41,8 @@ export function StoryDetailClient({
   });
 
   useEffect(() => {
+    // Browser-local archive is only available after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     hydrateFromLocal();
   }, []);
 
