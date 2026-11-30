@@ -106,6 +106,8 @@ export function HomePageClient({
         generatedAt: initialGeneratedAt,
       });
     } else {
+      // Browser-local cache is only available after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       hydrateFromLocal();
     }
 
